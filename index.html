@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temple Training</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1E3C72">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{--bg1:#1E3C72;--bg2:#2A5298;--accent:#fbbf24}
+  *{box-sizing:border-box}html,body{height:100%}
+  body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+    background:linear-gradient(160deg,var(--bg1),var(--bg2));color:#fff}
+  .banner{border-bottom:2px solid rgba(255,255,255,.15);padding:16px 12px;
+    background:radial-gradient(1200px 300px at 50% -200px, rgba(255,255,255,.22), transparent)}
+  .banner-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .crest{font-size:28px;opacity:.95}
+  .verse .title{font-size:28px;font-weight:900;letter-spacing:.5px;text-transform:uppercase}
+  .verse .subtitle{font-size:14px;line-height:1.5;opacity:.95}
+  .wrap{max-width:1100px;margin:18px auto;padding:0 16px;display:grid;gap:14px}
+  .card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:12px;backdrop-filter: blur(3px);}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  input,select,button{border-radius:10px;border:1px solid rgba(255,255,255,.25);padding:8px 10px;background:rgba(255,255,255,.08);color:#fff}
+  button{cursor:pointer;font-weight:700}
+  button:hover{background:rgba(255,255,255,.2)}
+  .wheels{display:grid;gap:14px;grid-template-columns:1fr}
+  @media(min-width:900px){.wheels{grid-template-columns:1fr 1fr 1fr}}
+  .wheel-card{display:flex;flex-direction:column;gap:10px}
+  .wheel-wrap{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center}
+  .controls{display:flex;flex-direction:column;gap:8px;align-items:center;min-width:220px}
+  .spin{font-size:1rem;padding:8px 16px;background:#feecc8;color:#1e1b16;border-color:#f7d08a}
+  .label{font-weight:800;text-align:center;min-height:22px}
+  #bmi strong{font-size:1.1rem}
+  canvas{background:transparent;border-radius:50%;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  footer{padding:18px;text-align:center;opacity:.85}
+  .desc{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:10px;line-height:1.35;min-height:58px}
+  .desc strong{display:block;margin-bottom:4px;color:#feecc8}
+  h2{margin:0 0 8px 0;font-size:18px}
+</style>
+
+<header class="banner">
+  <div class="banner-inner">
+    <div class="crest">✦</div>
+    <div class="verse">
+      <div class="title">Temple Training</div>
+      <div class="subtitle">“For we wrestle not against flesh and blood, but against principalities, against powers, against the rulers of the darkness of this world, against spiritual wickedness in high places.” <em>— Ephesians 6:12</em></div>
+    </div>
+    <div class="crest">✦</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- BMI (optional) -->
+  <section class="card">
+    <h2>BMI (optional)</h2>
+    <div class="row">
+      <label>Height: <input id="height" type="number" step="0.1" placeholder="inches"></label>
+      <select id="heightUnit"><option value="in" selected>in</option><option value="cm">cm</option></select>
+      <label>Weight: <input id="weight" type="number" step="0.1" placeholder="pounds"></label>
+      <select id="weightUnit"><option value="lb" selected>lb</option><option value="kg">kg</option></select>
+      <button id="saveStats">Save</button>
+      <div id="bmi" class="row">Your BMI: <strong id="bmiOut">—</strong></div>
+    </div>
+  </section>
+
+  <!-- Wheels -->
+  <section class="wheels">
+    <!-- Stretch -->
+    <section class="card wheel-card">
+      <h2>🧘 Stretch Wheel</h2>
+      <div class="wheel-wrap">
+        <canvas id="wheel-stretch" width="320" height="320"></canvas>
+        <div class="controls">
+          <button class="spin" data-wheel="stretch">SPIN</button>
+          <div class="label" id="label-stretch">—</div>
+          <div class="desc" id="desc-stretch"><strong>How to:</strong> —</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Exercise -->
+    <section class="card wheel-card">
+      <h2>🏋️ Exercise Wheel</h2>
+      <div class="wheel-wrap">
+        <canvas id="wheel-exercise" width="320" height="320"></canvas>
+        <div class="controls">
+          <button class="spin" data-wheel="exercise">SPIN</button>
+          <div class="label" id="label-exercise">—</div>
+          <div class="desc" id="desc-exercise"><strong>How to:</strong> —</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fit Test -->
+    <section class="card wheel-card">
+      <h2>📊 Fit Test Wheel</h2>
+      <div class="wheel-wrap">
+        <canvas id="wheel-fittest" width="320" height="320"></canvas>
+        <div class="controls">
+          <button class="spin" data-wheel="fittest">SPIN</button>
+          <div class="label" id="label-fittest">—</div>
+          <div class="desc" id="desc-fittest"><strong>How to:</strong> —</div>
+        </div>
+      </div>
+    </section>
+  </section>
+</main>
+
+<footer>
+  <small>Installable PWA — works offline after first load.</small>
+</footer>
+
+<script>
+// --- Register Service Worker for PWA ---
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js');
+  });
+}
+</script>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const byId = id => document.getElementById(id);
+  const TAU = Math.PI*2;
+
+  // BMI
+  const toM=(h,u)=>(!h?null : u==='cm'? h/100 : h*2.54/100);
+  const toKg=(w,u)=>(!w?null : u==='kg'? w : w*0.45359237);
+  const computeBMI=(h,hu,w,wu)=>{const m=toM(h,hu),kg=toKg(w,wu);return(!m||!kg||m<=0)?null:+(kg/(m*m)).toFixed(2)};
+
+  const STORAGE='temple-pwa-v1';
+  const state={
+    stats:{height:null,heightUnit:'in',weight:null,weightUnit:'lb'},
+    lists:{
+      stretch:["Hamstring Stretch","Quad Stretch","Shoulder Opener","Calf Stretch","Triceps Stretch","Chest Opener","Hip Flexor Stretch","Lower Back Stretch"],
+      exercise:["Push-ups","Squats","Lunges","Plank","Jumping Jacks","Mountain Climbers","Wall Sit","High Knees"],
+      fittest:["1-Min Push-ups","Plank Hold (sec)","Wall Sit (sec)","1-Min Sit-ups","Step Test","Balance Hold (sec)","Sit & Reach"]
+    },
+    angle:{stretch:0,exercise:0,fittest:0}
+  };
+  try{const raw=localStorage.getItem(STORAGE);if(raw)Object.assign(state,JSON.parse(raw));}catch{}
+
+  const INSTR={
+    "Hamstring Stretch":"Stand tall; hinge at hips with a flat back and reach toward toes. Hold 20–30s; keep knees soft.",
+    "Quad Stretch":"Stand on one leg; grab other ankle behind you; knees together, hips forward. Hold 20–30s/side.",
+    "Shoulder Opener":"Pull one arm across chest; keep shoulders down. Hold 20–30s each side.",
+    "Calf Stretch":"Hands on wall; back leg straight, heel down; front knee bent. Hold 20–30s/side.",
+    "Triceps Stretch":"One arm overhead; bend elbow and gently press with other hand. Hold 20–30s/side.",
+    "Chest Opener":"Clasp hands behind back, straighten arms, lift slightly; open chest. Hold 20–30s.",
+    "Hip Flexor Stretch":"Half‑kneel; front knee over ankle, tuck pelvis, shift forward. Hold 20–30s/side.",
+    "Lower Back Stretch":"Child’s pose: knees down, sit back to heels, arms forward; breathe 20–30s.",
+    "Push-ups":"Hands under shoulders; body straight; lower chest near floor; press up. Reps 8–15.",
+    "Squats":"Feet shoulder‑width; sit back/down; chest up; knees track over toes. Reps 10–20.",
+    "Lunges":"Step forward; both knees ~90°; front knee over ankle; push back. Reps 8–12/leg.",
+    "Plank":"Elbows under shoulders; body straight; brace core/glutes. Hold 20–60s.",
+    "Jumping Jacks":"Feet out + arms overhead, then together. Smooth rhythm. Reps 20–50.",
+    "Mountain Climbers":"High plank; drive knees toward chest alternating quickly. Reps 20–40 total.",
+    "Wall Sit":"Back to wall; slide to thighs parallel; knees ~90°. Hold 20–60s.",
+    "High Knees":"Jog in place; drive knees hip‑height; pump arms. Time 20–40s.",
+    "1-Min Push-ups":"Max good‑form push‑ups in 60s. Body straight; chest near floor each rep.",
+    "Plank Hold (sec)":"Hold a strong forearm plank as long as possible. Stop if hips sag.",
+    "Wall Sit (sec)":"Hold a wall sit (thighs parallel, knees ~90°) as long as possible. No hands on thighs.",
+    "1-Min Sit-ups":"Max sit‑ups in 60s. Shoulder blades touch floor; elbows to knees each rep.",
+    "Step Test":"Step up/down steadily for 1 minute (8–12in step). Record total steps.",
+    "Balance Hold (sec)":"Stand on one leg, hips level, eyes ahead. Hold as long as possible; switch legs.",
+    "Sit & Reach":"Sit legs straight; reach forward keeping back long. Measure cm past toes (or deficit)."
+  };
+
+  // BMI UI
+  function syncBMI(){
+    byId('height').value=state.stats.height??'';
+    byId('heightUnit').value=state.stats.heightUnit||'in';
+    byId('weight').value=state.stats.weight??'';
+    byId('weightUnit').value=state.stats.weightUnit||'lb';
+    byId('bmiOut').textContent=computeBMI(state.stats.height,state.stats.heightUnit,state.stats.weight,state.stats.weightUnit)??'—';
+  }
+  function saveStats(){
+    const h=parseFloat(byId('height').value), w=parseFloat(byId('weight').value);
+    state.stats.height=isNaN(h)?null:h; state.stats.weight=isNaN(w)?null:w;
+    state.stats.heightUnit=byId('heightUnit').value; state.stats.weightUnit=byId('weightUnit').value;
+    localStorage.setItem(STORAGE,JSON.stringify(state)); syncBMI();
+  }
+
+  // Draw wheel
+  function drawWheel(name){
+    const canvas=byId('wheel-'+name); if(!canvas) return;
+    const ctx=canvas.getContext('2d'); const w=canvas.width,h=canvas.height,r=Math.min(w,h)/2-6;
+    ctx.clearRect(0,0,w,h); ctx.save(); ctx.translate(w/2,h/2);
+    const items=state.lists[name], n=items.length || 1, slice=TAU/n;
+    for(let i=0;i<n;i++){
+      const a0=i*slice+state.angle[name], a1=(i+1)*slice+state.angle[name];
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,r,a0,a1); ctx.closePath();
+      ctx.fillStyle=i%2?'#e8f0fe':'#fef3c7'; ctx.fill(); ctx.strokeStyle='rgba(255,255,255,.6)'; ctx.stroke();
+      ctx.save(); const mid=(a0+a1)/2; ctx.rotate(mid); ctx.textAlign='right'; ctx.fillStyle='#1e293b'; ctx.font='bold 12px system-ui,sans-serif';
+      ctx.fillText(items[i], r-10, 5); ctx.restore();
+    }
+    ctx.restore();
+    // pointer at top
+    ctx.beginPath(); ctx.moveTo(w/2,6); ctx.lineTo(w/2-10,26); ctx.lineTo(w/2+10,26); ctx.closePath(); ctx.fillStyle='var(--accent)'; ctx.fill();
+  }
+
+  function norm(a, m=TAU){ a%=m; if(a<0)a+=m; return a; }
+
+  // Select by wedge center closest to pointer at -PI/2
+  function selectedIndex(name){
+    const items=state.lists[name]; const n=items.length; const slice=TAU/n;
+    const pointer = -Math.PI/2;
+    let bestI=0, bestD=1e9;
+    for(let i=0;i<n;i++){
+      const center = norm((i+0.5)*slice + state.angle[name]);
+      // minimal angular distance
+      let d = Math.abs(norm(center - pointer + Math.PI, TAU) - Math.PI);
+      if(d < bestD){ bestD = d; bestI = i; }
+    }
+    return bestI;
+  }
+
+  function setInstruction(choice, labelEl, descEl){
+    labelEl.textContent="Chosen: "+choice;
+    descEl.innerHTML="<strong>How to:</strong> "+(INSTR[choice]||"—");
+  }
+
+  function spin(name){
+    const labelEl=byId('label-'+name);
+    const descEl=byId('desc-'+name);
+    const startA = state.angle[name];
+    const finalA = startA + (6+Math.random()*2)*TAU + Math.random()*TAU;
+    const start=performance.now(), duration=1800;
+    function tick(t){
+      const p=Math.min(1,(t-start)/duration); const e=1-Math.pow(1-p,3);
+      state.angle[name]=startA+(finalA-startA)*e;
+      drawWheel(name);
+      if(p<1){requestAnimationFrame(tick);}else{
+        const idx=selectedIndex(name);
+        const choice=state.lists[name][idx];
+        setInstruction(choice,labelEl,descEl);
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  function wire(){
+    byId('saveStats').addEventListener('click', saveStats);
+    ['height','weight','heightUnit','weightUnit'].forEach(id=>{
+      const el=byId(id);
+      el&&el.addEventListener('input',()=>{
+        const h=parseFloat(byId('height').value), w=parseFloat(byId('weight').value);
+        const hu=byId('heightUnit').value, wu=byId('weightUnit').value;
+        byId('bmiOut').textContent=computeBMI(h,hu,w,wu)??'—';
+      });
+    });
+    document.querySelectorAll('.spin').forEach(btn=>btn.addEventListener('click',()=>spin(btn.dataset.wheel)));
+  }
+
+  // Init
+  syncBMI();
+  ['stretch','exercise','fittest'].forEach(n=>{ drawWheel(n); const first=state.lists[n][0]; setInstruction(first, byId('label-'+n), byId('desc-'+n)); });
+  wire();
+})();</script>
+</html>
